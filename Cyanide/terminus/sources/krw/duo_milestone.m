@@ -663,11 +663,13 @@ static BOOL RCIsKernelPointer(uint64_t value) {
 
 static uint64_t RCPointerForAccess(uint64_t raw) {
     if (!raw) return 0;
-    /* On A19 Pro (iPhone18,1 / iPhone18,2 on 24A446), kernel zone pointers
+    /* On A19 Pro (iPhone18,1 / iPhone18,2 on 24A446, and iPhone18,2 on
+     * 24B156), kernel zone pointers
      * carry MTE logical tags in bits 59:56 (0xfXfffe...). Preserve those tag
      * bits for bulk-session dereferences so memcpy does not trip ESR 0x96000011,
      * while still canonicalizing ptrauth-signed pointers. */
-    if (KRWDuoRemoteCallCurrentTarget() == KRWDuoRemoteCallTarget24A446H18 &&
+    if ((KRWDuoRemoteCallCurrentTarget() == KRWDuoRemoteCallTarget24A446H18 ||
+         KRWDuoRemoteCallCurrentTarget() == KRWDuoRemoteCallTarget24B156H18) &&
         (raw & UINT64_C(0xf0ffff0000000000)) == UINT64_C(0xf0fffe0000000000) &&
         RCIsKernelPointer(raw)) {
         return raw;

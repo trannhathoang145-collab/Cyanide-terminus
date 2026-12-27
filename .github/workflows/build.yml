@@ -54,12 +54,14 @@ jobs:
           set -euo pipefail
           IPA="$(ls build/Cyanide-*.ipa | head -1)"
           echo "==> IPA: $IPA"
-          TAG="18_2-24B156"
+          cp "$IPA" build/Cyanide-2.0.0-mte.ipa
+          IPA=build/Cyanide-2.0.0-mte.ipa
+          TAG="18_2-24B156-mte"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$IPA" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "$IPA" \
-              --title "Cyanide iPhone18,2 / 24B156 (iOS 27.2.1)" \
+              --title "Cyanide iPhone18,2 / 24B156 (iOS 27.2.1) - MTE tag fix" \
               --notes "Unsigned Cyanide IPA with the KRW profile, RemoteCall offsets and allproc static for iPhone18,2 / 24B156, ported from the runtime-validated Revealer-team/Terminus PR #8 record. Commit: ${GITHUB_SHA}" \
               --repo "$GITHUB_REPOSITORY"
           fi
