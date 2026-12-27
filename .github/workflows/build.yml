@@ -1,0 +1,67 @@
+name: Build Cyanide IPA (iPhone18,2/24B156)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode with iOS 27 SDK
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app || true
+          NEWEST=""
+          for XD in $(ls -d /Applications/Xcode*.app | sort -V); do
+            VER="$(DEVELOPER_DIR="$XD/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+            echo "$XD -> iPhoneOS SDK ${VER:-none}"
+            if [ -n "$VER" ] && [ "${VER%%.*}" -ge 27 ]; then
+              NEWEST="$XD"
+            fi
+          done
+          if [ -n "$NEWEST" ]; then
+            echo "==> selecting $NEWEST"
+            sudo xcode-select -s "$NEWEST/Contents/Developer"
+          else
+            echo "==> no Xcode with iOS 27+ SDK found; selecting newest Xcode"
+            sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Build unsigned IPA
+        run: |
+          set -euo pipefail
+          ./build.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyanide-ipa
+          path: build/Cyanide-*.ipa
+          if-no-files-found: error
+
+      - name: Create release 18_2-24B156
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IPA="$(ls build/Cyanide-*.ipa | head -1)"
+          echo "==> IPA: $IPA"
+          TAG="18_2-24B156"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$IPA" \
+              --title "Cyanide iPhone18,2 / 24B156 (iOS 27.2.1)" \
+              --notes "Unsigned Cyanide IPA with the KRW profile, RemoteCall offsets and allproc static for iPhone18,2 / 24B156, ported from the runtime-validated Revealer-team/Terminus PR #8 record. Commit: ${GITHUB_SHA}" \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "==> SHA256:"
+          shasum -a 256 "$IPA"
