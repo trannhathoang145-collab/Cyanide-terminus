@@ -702,6 +702,19 @@ static uint64_t RCDecodeSMRPointer(uint64_t raw) {
         value &= ~0x1fULL;
     }
     uint64_t canonical = RCCanonicalize(value);
+    /* On the MTE A19 Pro kernels (iPhone18,1/iPhone18,2 24A446, iPhone18,2
+     * 24B156) the SMR-encoded IPC table pointer carries the zone's logical
+     * tag in bits 59:56 and the SMR serial in bits 4:0. RCCanonicalize()
+     * rebuilds the top byte as 0xff, so every ipc_entry read/write through
+     * the decoded table would trip ESR 0x96000011 (kernel tag check fault,
+     * bug_type 210) on a tagged allocation. Clear the serial as above but
+     * keep the original tag bits, like RCPointerForAccess below. */
+    if ((KRWDuoRemoteCallCurrentTarget() == KRWDuoRemoteCallTarget24A446H18 ||
+         KRWDuoRemoteCallCurrentTarget() == KRWDuoRemoteCallTarget24B156H18) &&
+        (raw & UINT64_C(0xf0ffff0000000000)) == UINT64_C(0xf0fffe0000000000) &&
+        RCIsKernelPointer(raw)) {
+        return (canonical & ~kDuoTagMask) | (raw & kDuoTagMask);
+    }
     return canonical;
 }
 
