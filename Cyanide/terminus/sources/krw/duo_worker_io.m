@@ -1,5 +1,6 @@
 #import "duo_worker_io.h"
 #import "duo_milestone.h"
+#import "../../../kexploit/ktrace.h"
 #import "offsets_24a94425.h"
 #import "krw.h"
 
@@ -351,6 +352,7 @@ BOOL RCDuoWorkerIOConnect(RCDuoWorkerIO *io,
 
 BOOL RCDuoWorkerIORead(RCDuoWorkerIO *io, uint64_t address,
                        void *output, size_t size, NSError **error) {
+    ktrace_op("duo_read", address, size);
     uint8_t *bytes = output;
     size_t done = 0;
     while (done < size) {
@@ -393,6 +395,7 @@ BOOL RCDuoWorkerIOReadSessionEnd(RCDuoWorkerIO *io, NSError **error) {
 
 BOOL RCDuoWorkerIOWrite(RCDuoWorkerIO *io, uint64_t address,
                         const void *input, size_t size, NSError **error) {
+    ktrace_op("duo_write", address, size);
     if (!io || io->fd < 0 || io->sequence == UINT32_MAX ||
         io->pendingScriptSequence ||
         !input || !size ||

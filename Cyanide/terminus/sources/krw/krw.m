@@ -1,4 +1,5 @@
 #import "krw_internal.h"
+#import "../../../kexploit/ktrace.h"
 
 #import "kaslr_slide.h"
 #import "grabkernel.h"
@@ -6260,6 +6261,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
                      output:(void *)output
                        size:(size_t)size
                       error:(NSError **)error {
+    ktrace_op("krw_kreadbuf", address, size);
     int status = krw_kreadbuf(address, output, size);
     if (status == KRWStatusOK) return YES;
     if (error) {
@@ -6275,6 +6277,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
                        input:(const void *)input
                         size:(size_t)size
                        error:(NSError **)error {
+    ktrace_op("krw_kwritebuf", address, size);
     int status = krw_kwritebuf(address, input, size);
     if (status == KRWStatusOK) return YES;
     if (error) {
