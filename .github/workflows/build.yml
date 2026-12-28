@@ -54,8 +54,8 @@ jobs:
           set -euo pipefail
           IPA="$(ls build/Cyanide-*.ipa | head -1)"
           echo "==> IPA: $IPA"
-          cp "$IPA" build/Cyanide-2.0.2-mte.ipa
-          IPA=build/Cyanide-2.0.2-mte.ipa
+          cp "$IPA" build/Cyanide-2.0.3-mte.ipa
+          IPA=build/Cyanide-2.0.3-mte.ipa
           TAG="18_2-24B156-mte"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$IPA" --clobber --repo "$GITHUB_REPOSITORY"
@@ -65,7 +65,7 @@ jobs:
               --notes "Unsigned Cyanide IPA with the KRW profile, RemoteCall offsets and allproc static for iPhone18,2 / 24B156, ported from the runtime-validated Revealer-team/Terminus PR #8 record. Commit: ${GITHUB_SHA}" \
               --repo "$GITHUB_REPOSITORY"
           fi
-          # drop the superseded 2.0.1-mte asset so only one build is downloadable
-          gh release delete-asset "$TAG" Cyanide-2.0.1-mte.ipa --yes --repo "$GITHUB_REPOSITORY" || true
+          # drop the superseded 2.0.2-mte asset so only one build is downloadable
+          gh release delete-asset "$TAG" Cyanide-2.0.2-mte.ipa --yes --repo "$GITHUB_REPOSITORY" || true
           echo "==> SHA256:"
           shasum -a 256 "$IPA"
